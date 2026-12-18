@@ -18,6 +18,29 @@ from langchain_core.prompts import (
 
 from langchain_core.messages import HumanMessage, AIMessage
 
+from fastapi import (
+    FastAPI,
+    UploadFile,
+    File,
+    Form,
+    HTTPException
+)
+
+from services.vector_store_service import store_document_chunks
+
+from services.pdf_service import(
+   extract_text_from_pdf,
+   PDFProcessingError,
+)
+
+from services.chunking_service import split_documents
+
+from typing import Optional
+
+from services.rag_service import (
+    rag_prompt,
+    prepare_rag_request
+)
 
 
 load_dotenv()
@@ -71,10 +94,14 @@ class ChatMessage(BaseModel):
 class ChatRequest(BaseModel):
   question: str = Field(min_length=1, max_length=4000)
   history: list[ChatMessage] = Field(default_factory=list)
+  chat_id: Optional[str] = None
 
 class ChatResponse(BaseModel):
   answer: str
   
+class RAGResponse(BaseModel):
+    answer: str
+    sources: list[dict]
 
 @app.get("/")
 def home():
@@ -83,6 +110,116 @@ def home():
 @app.get("/health")
 def health():
   return {"status": "healthy"}
+
+
+
+@app.post("/upload-pdf")
+async def upload_pdf(
+    file: UploadFile = File(...),
+    chat_id: str = Form(...)
+):
+
+    MAX_FILE_SIZE = 10 * 1024 * 1024
+
+    if not chat_id.strip():
+        raise HTTPException(
+            status_code=400,
+            detail="Chat ID is required."
+        )
+
+    if not file.filename:
+        raise HTTPException(
+            status_code=400,
+            detail="Filename is required."
+        )
+
+    if not file.filename.lower().endswith(".pdf"):
+        raise HTTPException(
+            status_code=400,
+            detail="Only PDF files are supported."
+        )
+
+    if (
+        file.content_type
+        and file.content_type not in [
+            "application/pdf",
+            "application/octet-stream"
+        ]
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported content type: {file.content_type}"
+        )
+
+    try:
+
+        file_content = await file.read(MAX_FILE_SIZE + 1)
+
+        if len(file_content) > MAX_FILE_SIZE:
+            raise HTTPException(
+                status_code=413,
+                detail="PDF file size exceeds 10 MB."
+            )
+
+        if not file_content.startswith(b"%PDF-"):
+            raise HTTPException(
+                status_code=400,
+                detail="Invalid PDF file."
+            )
+
+        # Step 1: Extract PDF text
+        extracted_pages = extract_text_from_pdf(
+            file_content,
+            file.filename
+        )
+
+        # Step 2: Split extracted text into chunks
+        chunks = split_documents(extracted_pages)
+
+        if not chunks:
+            raise HTTPException(
+                status_code=422,
+                detail="No usable text chunks found in PDF."
+            )
+
+        # Step 3: Store chunks and embeddings in ChromaDB
+        storage_result = store_document_chunks(
+            chunks=chunks,
+            chat_id=chat_id
+        )
+
+        return {
+            "message": "PDF uploaded and indexed successfully.",
+            "filename": file.filename,
+            "chat_id": chat_id,
+            "total_pages": len(extracted_pages),
+            "total_chunks": storage_result["total_chunks"],
+            "status": "indexed"
+        }
+
+    except HTTPException:
+        raise
+
+    except PDFProcessingError as error:
+
+        raise HTTPException(
+            status_code=422,
+            detail=str(error)
+        )
+
+    except Exception as error:
+
+        print("PDF upload error:", str(error))
+
+        raise HTTPException(
+            status_code=500,
+            detail="Failed to process and store PDF."
+        )
+
+    finally:
+        await file.close()
+
+
 
 @app.post("/chat", response_model=ChatResponse)
 def chat(request : ChatRequest):
@@ -110,6 +247,169 @@ def chat(request : ChatRequest):
   return {
     "answer" : result.content
   }
+
+
+@app.post("/chat/rag", response_model=RAGResponse)
+def chat_rag(request: ChatRequest):
+
+    if not request.chat_id or not request.chat_id.strip():
+        raise HTTPException(
+            status_code=400,
+            detail="Chat ID is required for document chat."
+        )
+
+    try:
+
+        rag_data = prepare_rag_request(
+            question=request.question,
+            chat_id=request.chat_id,
+            history=request.history
+        )
+
+        if not rag_data["documents"]:
+
+            return {
+                "answer": (
+                    "I couldn't find relevant information "
+                    "in the documents uploaded to this chat."
+                ),
+                "sources": []
+            }
+
+        rag_chain = rag_prompt | llm
+
+        result = rag_chain.invoke({
+            "context": rag_data["context"],
+            "history": rag_data["history"],
+            "question": rag_data["question"]
+        })
+
+        return {
+            "answer": result.content,
+            "sources": rag_data["sources"]
+        }
+
+    except Exception as error:
+
+        print("RAG processing error:", str(error))
+
+        raise HTTPException(
+            status_code=500,
+            detail="Failed to generate document-based response."
+        )
+
+
+@app.post("/chat/rag/stream")
+def chat_rag_stream(request: ChatRequest):
+
+    if not request.chat_id or not request.chat_id.strip():
+        raise HTTPException(
+            status_code=400,
+            detail="Chat ID is required for document chat."
+        )
+
+    try:
+
+        rag_data = prepare_rag_request(
+            question=request.question,
+            chat_id=request.chat_id,
+            history=request.history
+        )
+
+    except ValueError as error:
+
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )
+
+    except Exception as error:
+
+        print("Document retrieval error:", str(error))
+
+        raise HTTPException(
+            status_code=500,
+            detail="Failed to retrieve document context."
+        )
+
+    def generate():
+
+        try:
+
+            if not rag_data["documents"]:
+
+                yield (
+                    "data: "
+                    + json.dumps({
+                        "token": (
+                            "I couldn't find relevant information "
+                            "in the documents uploaded to this chat."
+                        )
+                    })
+                    + "\n\n"
+                )
+
+                yield (
+                    "event: sources\n"
+                    "data: []\n\n"
+                )
+
+                yield "data: [DONE]\n\n"
+
+                return
+
+            rag_chain = rag_prompt | llm
+
+            for chunk in rag_chain.stream({
+                "context": rag_data["context"],
+                "history": rag_data["history"],
+                "question": rag_data["question"]
+            }):
+
+                content = chunk.content
+
+                if isinstance(content, str) and content:
+
+                    yield (
+                        "data: "
+                        + json.dumps({
+                            "token": content
+                        })
+                        + "\n\n"
+                    )
+
+            # Send source metadata after answer generation
+            yield (
+                "event: sources\n"
+                "data: "
+                + json.dumps(rag_data["sources"])
+                + "\n\n"
+            )
+
+            yield "data: [DONE]\n\n"
+
+        except Exception as error:
+
+            print("RAG streaming error:", str(error))
+
+            yield (
+                "event: error\n"
+                "data: "
+                + json.dumps({
+                    "error": "Failed to generate AI response."
+                })
+                + "\n\n"
+            )
+
+    return StreamingResponse(
+        generate(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no"
+        }
+    )
 
 
 
@@ -164,3 +464,4 @@ def chat_stream(request: ChatRequest):
             "X-Accel-Buffering": "no"
         }
     )
+

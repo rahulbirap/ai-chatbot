@@ -6,3 +6,18 @@ langchain-core
 langchain-ollama
 python-dotenv
 pydantic
+
+# PDF upload and processing
+python-multipart
+pypdf
+
+# Document chunking
+langchain-text-splitters
+
+# Local embeddings
+sentence-transformers
+langchain-huggingface
+
+# Vector database
+chromadb
+langchain-chroma
