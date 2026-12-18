@@ -519,101 +519,101 @@ const newChat = () => {
       )}
 
       {/* Sidebar */}
-<aside
-  className={`sidebar ${sidebarOpen ? "sidebar-open" : ""}`}
->
+      <aside
+        className={`sidebar ${sidebarOpen ? "sidebar-open" : ""}`}
+      >
 
-  {/* Sidebar Header */}
-  <div className="sidebar-top">
+        {/* Sidebar Header */}
+        <div className="sidebar-top">
 
-    <div className="brand">
-      <div className="brand-icon">
-        ✦
-      </div>
+          <div className="brand">
+            <div className="brand-icon">
+              ✦
+            </div>
 
-      <span>AI ASSISTANT</span>
-    </div>
+            <span>AI ASSISTANT</span>
+          </div>
 
-    <button
-      className="icon-button mobile-close"
-      onClick={() => setSidebarOpen(false)}
-      aria-label="Close sidebar"
-    >
-      ✕
-    </button>
+          <button
+            className="icon-button mobile-close"
+            onClick={() => setSidebarOpen(false)}
+            aria-label="Close sidebar"
+          >
+            ✕
+          </button>
 
-  </div>
+        </div>
 
-  {/* New Chat */}
-  <button
-    className="new-chat-button"
-    onClick={newChat}
-    disabled={loading || uploading}
-  >
-    <span>＋</span>
-    New Chat
-  </button>
+        {/* New Chat */}
+        <button
+          className="new-chat-button"
+          onClick={newChat}
+          disabled={loading || uploading}
+        >
+          <span>＋</span>
+          New Chat
+        </button>
 
-  {/* Navigation */}
-  <div className="sidebar-section">
+        {/* Navigation */}
+        <div className="sidebar-section">
 
-    <span className="sidebar-label">
-      WORKSPACE
-    </span>
+          <span className="sidebar-label">
+            WORKSPACE
+          </span>
 
-    <button
-      type="button"
-      className={`sidebar-nav-item ${
-        activeView === "chat" ? "active" : ""
-      }`}
-      onClick={() => {
-        setActiveView("chat");
-        setSidebarOpen(false);
-      }}
-    >
-      <span>◈</span>
-      Chat
-    </button>
+          <button
+            type="button"
+            className={`sidebar-nav-item ${
+              activeView === "chat" ? "active" : ""
+            }`}
+            onClick={() => {
+              setActiveView("chat");
+              setSidebarOpen(false);
+            }}
+          >
+            <span>◈</span>
+            Chat
+          </button>
 
-    <button
-      type="button"
-      className={`sidebar-nav-item ${
-        activeView === "documents" ? "active" : ""
-      }`}
-      onClick={() => {
-        setActiveView("documents");
-        setSidebarOpen(false);
-      }}
-    >
-      <span>▤</span>
-      Documents
+          <button
+            type="button"
+            className={`sidebar-nav-item ${
+              activeView === "documents" ? "active" : ""
+            }`}
+            onClick={() => {
+              setActiveView("documents");
+              setSidebarOpen(false);
+            }}
+          >
+            <span>▤</span>
+            Documents
 
-      {documents.length > 0 && (
-        <span className="document-count">
-          {documents.length}
-        </span>
-      )}
-    </button>
+            {documents.length > 0 && (
+              <span className="document-count">
+                {documents.length}
+              </span>
+            )}
+          </button>
 
-  </div>
+        </div>
 
-  {/* Sidebar Bottom */}
-  <div className="sidebar-bottom">
+        {/* Sidebar Bottom */}
+        <div className="sidebar-bottom">
 
-    <div className="connection-card">
+          <div className="connection-card">
 
-      <div className="connection-dot" />
+            <div className="connection-dot" />
 
-      <div>
-        <strong>Ollama Connected</strong>
-        <span>Llama 3.2 · Local model</span>
-      </div>
+            <div>
+              <strong>Ollama Connected</strong>
+              <span>Llama 3.2 · Local model</span>
+            </div>
 
-    </div>
+          </div>
 
-  </div>
+        </div>
 
-</aside>
+      </aside>
 
 
       {/* Main workspace */}
@@ -664,404 +664,228 @@ const newChat = () => {
           </div>
         </header>
 
-        {/* Chat content */}
-        {/* <section className="chat-area">
+        {/* Main content area */}
+        <section className="chat-area">
 
-          <div className="chat-content">
+          {activeView === "chat" ? (
 
-            {messages.length === 0 ? (
+            <div className="chat-content">
 
-              <div className="welcome-screen">
+              {messages.length === 0 ? (
 
-                <div className="welcome-icon">
-                  ✦
-                </div>
+                <div className="welcome-screen">
 
-                <span className="welcome-eyebrow">
-                  YOUR PERSONAL AI WORKSPACE
-                </span>
+                  <div className="welcome-icon">
+                    ✦
+                  </div>
 
-                <h1>
-                  What can I help you
-                  <span> build today?</span>
-                </h1>
+                  <h1>
+                    Your AI workspace
+                  </h1>
 
-                <p className="welcome-description">
-                  Ask questions, explore ideas, write code,
-                  or learn something new with your AI assistant.
-                </p>
-
-                <div className="suggestion-grid">
+                  <p className="welcome-description">
+                    Chat with your local AI assistant or upload
+                    PDF documents to ask questions using AI.
+                  </p>
 
                   <button
-                    className="suggestion-card"
-                    onClick={() =>
-                      setQuestion(
-                        "Explain Python programming with examples"
-                      )
-                    }
+                    className="welcome-upload-button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={loading || uploading}
                   >
-                    <span className="suggestion-icon purple">
-                      ⌘
-                    </span>
-
-                    <strong>Learn programming</strong>
-
-                    <span>
-                      Understand concepts with examples
-                    </span>
-                  </button>
-
-                  <button
-                    className="suggestion-card"
-                    onClick={() =>
-                      setQuestion(
-                        "Write a Python program to solve a problem"
-                      )
-                    }
-                  >
-                    <span className="suggestion-icon blue">
-                      {`</>`}
-                    </span>
-
-                    <strong>Write code</strong>
-
-                    <span>
-                      Build and debug applications
-                    </span>
-                  </button>
-
-                  <button
-                    className="suggestion-card"
-                    onClick={() =>
-                      setQuestion(
-                        "Explain artificial intelligence"
-                      )
-                    }
-                  >
-                    <span className="suggestion-icon orange">
-                      ✧
-                    </span>
-
-                    <strong>Explore AI</strong>
-
-                    <span>
-                      Discover machine learning and AI
-                    </span>
-                  </button>
-
-                  <button
-                    className="suggestion-card"
-                    onClick={() =>
-                      setQuestion(
-                        "Give me some project ideas"
-                      )
-                    }
-                  >
-                    <span className="suggestion-icon green">
-                      ◈
-                    </span>
-
-                    <strong>Explore ideas</strong>
-
-                    <span>
-                      Find inspiration for your next project
-                    </span>
+                    ＋ Upload PDF documents
                   </button>
 
                 </div>
-              </div>
 
-            ) : (
+              ) : (
 
-             
-              <div className="messages-list">
+                <div className="messages-list">
 
-                {messages.map((message, index) => (
+                  {messages.map((message, index) => (
 
-                  <div
-                    key={index}
-                    className={`message-row ${message.role}`}
-                  >
+                    <div
+                      key={index}
+                      className={`message-row ${message.role}`}
+                    >
 
-                    {message.role === "assistant" && (
-                      <div className="assistant-avatar">
-                        ✦
-                      </div>
-                    )}
-
-                    <div className="message-content">
-
-                      <div className="message-author">
-                        {message.role === "user"
-                          ? "You"
-                          : "AI Assistant"}
-                      </div>
-
-                      {message.role === "assistant" ? (
-
-                        <>
-                          <MarkdownRenderer
-                            content={message.content}
-                          />
-
-                          
-                          <SourceList
-                            sources={message.sources}
-                          />
-                        </>
-
-                      ) : (
-
-                        <div className="user-message-bubble">
-                          {message.content}
+                      {message.role === "assistant" && (
+                        <div className="assistant-avatar">
+                          ✦
                         </div>
-
                       )}
 
-                      {message.role === "assistant" &&
-                        loading &&
-                        index === messages.length - 1 && (
-                          <span className="typing-cursor">
-                            ▋
-                          </span>
+                      <div className="message-content">
+
+                        <div className="message-author">
+                          {message.role === "user"
+                            ? "You"
+                            : "AI Assistant"}
+                        </div>
+
+                        {message.role === "assistant" ? (
+
+                          <>
+                            <MarkdownRenderer
+                              content={message.content}
+                            />
+
+                            <SourceList
+                              sources={message.sources}
+                            />
+                          </>
+
+                        ) : (
+
+                          <div className="user-message-bubble">
+                            {message.content}
+                          </div>
+
                         )}
+
+                        {message.role === "assistant" &&
+                          loading &&
+                          index === messages.length - 1 && (
+                            <span className="typing-cursor">
+                              ▋
+                            </span>
+                          )}
+
+                      </div>
 
                     </div>
 
-                  </div>
+                  ))}
 
-                ))}
-
-              </div>
-
-            )}
-
-          </div>
-        </section> */}
-
-        {/* Main content area */}
-<section className="chat-area">
-
-  {activeView === "chat" ? (
-
-    <div className="chat-content">
-
-      {messages.length === 0 ? (
-
-        <div className="welcome-screen">
-
-          <div className="welcome-icon">
-            ✦
-          </div>
-
-          <h1>
-            Your AI workspace
-          </h1>
-
-          <p className="welcome-description">
-            Chat with your local AI assistant or upload
-            PDF documents to ask questions using AI.
-          </p>
-
-          <button
-            className="welcome-upload-button"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={loading || uploading}
-          >
-            ＋ Upload PDF documents
-          </button>
-
-        </div>
-
-      ) : (
-
-        <div className="messages-list">
-
-          {messages.map((message, index) => (
-
-            <div
-              key={index}
-              className={`message-row ${message.role}`}
-            >
-
-              {message.role === "assistant" && (
-                <div className="assistant-avatar">
-                  ✦
                 </div>
+
               )}
 
-              <div className="message-content">
+            </div>
 
-                <div className="message-author">
-                  {message.role === "user"
-                    ? "You"
-                    : "AI Assistant"}
+          ) : (
+
+            /* Documents Workspace */
+            <div className="documents-page">
+
+              <div className="documents-page-header">
+
+                <div>
+                  <h2>Documents</h2>
+
+                  <p>
+                    Manage PDFs uploaded to this conversation.
+                  </p>
                 </div>
 
-                {message.role === "assistant" ? (
+                <button
+                  className="document-upload-button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={loading || uploading}
+                >
+                  ＋ Upload PDFs
+                </button>
 
-                  <>
-                    <MarkdownRenderer
-                      content={message.content}
-                    />
+              </div>
 
-                    <SourceList
-                      sources={message.sources}
-                    />
-                  </>
+              <div className="documents-summary">
 
-                ) : (
+                <div>
+                  <strong>{documents.length}</strong>
+                  <span>Uploaded documents</span>
+                </div>
 
-                  <div className="user-message-bubble">
-                    {message.content}
+                <div>
+                  <strong>
+                    {documents.reduce(
+                      (total, doc) => total + (doc.totalPages || 0),
+                      0
+                    )}
+                  </strong>
+                  <span>Total pages</span>
+                </div>
+
+                <div>
+                  <strong>
+                    {documents.reduce(
+                      (total, doc) => total + (doc.totalChunks || 0),
+                      0
+                    )}
+                  </strong>
+                  <span>Indexed chunks</span>
+                </div>
+
+              </div>
+
+              {documents.length === 0 ? (
+
+                <div className="documents-empty">
+
+                  <div className="documents-empty-icon">
+                    ▤
                   </div>
 
-                )}
+                  <h3>No documents uploaded</h3>
 
-                {message.role === "assistant" &&
-                  loading &&
-                  index === messages.length - 1 && (
-                    <span className="typing-cursor">
-                      ▋
-                    </span>
-                  )}
+                  <p>
+                    Upload PDF documents to start asking
+                    questions using Retrieval-Augmented Generation.
+                  </p>
 
-              </div>
+                  <button
+                    className="document-upload-button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={loading || uploading}
+                  >
+                    Upload your first PDF
+                  </button>
 
-            </div>
+                </div>
 
-          ))}
+              ) : (
 
-        </div>
+                <div className="documents-list">
 
-      )}
+                  {documents.map((document) => (
 
-    </div>
+                    <div
+                      className="document-card"
+                      key={document.id}
+                    >
 
-  ) : (
+                      <div className="document-icon">
+                        PDF
+                      </div>
 
-    /* Documents Workspace */
-    <div className="documents-page">
+                      <div className="document-info">
 
-      <div className="documents-page-header">
+                        <strong>{document.filename}</strong>
 
-        <div>
-          <h2>Documents</h2>
+                        <span>
+                          {document.totalPages} pages ·
+                          {" "}
+                          {document.totalChunks} chunks
+                        </span>
 
-          <p>
-            Manage PDFs uploaded to this conversation.
-          </p>
-        </div>
+                      </div>
 
-        <button
-          className="document-upload-button"
-          onClick={() => fileInputRef.current?.click()}
-          disabled={loading || uploading}
-        >
-          ＋ Upload PDFs
-        </button>
+                      <span className="document-check">
+                        Indexed
+                      </span>
 
-      </div>
+                    </div>
 
-      <div className="documents-summary">
+                  ))}
 
-        <div>
-          <strong>{documents.length}</strong>
-          <span>Uploaded documents</span>
-        </div>
+                </div>
 
-        <div>
-          <strong>
-            {documents.reduce(
-              (total, doc) => total + (doc.totalPages || 0),
-              0
-            )}
-          </strong>
-          <span>Total pages</span>
-        </div>
-
-        <div>
-          <strong>
-            {documents.reduce(
-              (total, doc) => total + (doc.totalChunks || 0),
-              0
-            )}
-          </strong>
-          <span>Indexed chunks</span>
-        </div>
-
-      </div>
-
-      {documents.length === 0 ? (
-
-        <div className="documents-empty">
-
-          <div className="documents-empty-icon">
-            ▤
-          </div>
-
-          <h3>No documents uploaded</h3>
-
-          <p>
-            Upload PDF documents to start asking
-            questions using Retrieval-Augmented Generation.
-          </p>
-
-          <button
-            className="document-upload-button"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={loading || uploading}
-          >
-            Upload your first PDF
-          </button>
-
-        </div>
-
-      ) : (
-
-        <div className="documents-list">
-
-          {documents.map((document) => (
-
-            <div
-              className="document-card"
-              key={document.id}
-            >
-
-              <div className="document-icon">
-                PDF
-              </div>
-
-              <div className="document-info">
-
-                <strong>{document.filename}</strong>
-
-                <span>
-                  {document.totalPages} pages ·
-                  {" "}
-                  {document.totalChunks} chunks
-                </span>
-
-              </div>
-
-              <span className="document-check">
-                Indexed
-              </span>
+              )}
 
             </div>
 
-          ))}
+          )}
 
-        </div>
-
-      )}
-
-    </div>
-
-  )}
-
-</section>
+        </section>
 
         {/* Prompt composer */}
       {activeView === "chat" && (
